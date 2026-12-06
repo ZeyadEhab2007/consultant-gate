@@ -9,12 +9,10 @@ export class SpecialtiesService {
   async findAll(): Promise<SpecialtiesResponseDto> {
     const specialties = await this.dataSource
       .createQueryBuilder()
-      .select([
-        'specialty.id',
-        'specialty.name',
-        'specialty.slug',
-        'specialty.description',
-      ])
+      .select('specialty.id', 'id')
+      .addSelect('specialty.name', 'name')
+      .addSelect('specialty.slug', 'slug')
+      .addSelect('specialty.description', 'description')
       .from('specialties', 'specialty')
       .where('specialty.is_active = :isActive', {
         isActive: true,

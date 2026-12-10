@@ -14,10 +14,10 @@ export class SpecialtyEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'varchar', length: 100 })
+  @Column({ type: 'varchar', length: 150 })
   name: string;
 
-  @Column({ type: 'varchar', length: 100, unique: true })
+  @Column({ type: 'varchar', length: 150, unique: true })
   slug: string;
 
   @Column({ type: 'text', nullable: true })

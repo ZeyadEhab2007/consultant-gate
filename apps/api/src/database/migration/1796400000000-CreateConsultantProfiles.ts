@@ -17,7 +17,9 @@ export class CreateConsultantProfiles1796400000000 implements MigrationInterface
         CONSTRAINT ck_consultant_profiles_slug_format
           CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
         CONSTRAINT ck_consultant_profiles_publication_status
-          CHECK (publication_status IN ('draft', 'published')),
+  CHECK (publication_status IN ('draft', 'published')),
+CONSTRAINT ck_consultant_profiles_display_name_not_blank
+  CHECK (NULLIF(BTRIM(display_name), '') IS NOT NULL),
         CONSTRAINT ck_published_profile_required_fields
           CHECK (
             publication_status = 'draft'

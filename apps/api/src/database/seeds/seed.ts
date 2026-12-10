@@ -1,8 +1,11 @@
 import { AppDataSource } from '../data-source';
 import { seedConsultantProfiles } from './seed-consultant-profiles';
 import { seedSpecialties } from './seed-specialties';
+import { assertSeedTargetAllowed } from './seed-target.guard';
 
 async function seed() {
+  assertSeedTargetAllowed();
+
   await AppDataSource.initialize();
 
   try {

@@ -44,7 +44,9 @@ describe('API (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await dataSource.query('TRUNCATE TABLE specialties');
+    await dataSource.query(
+      'TRUNCATE TABLE consultant_profile_specialties, specialties',
+    );
   });
 
   it('/api/health (GET)', async () => {

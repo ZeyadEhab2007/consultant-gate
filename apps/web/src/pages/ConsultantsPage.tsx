@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import { ConsultantResults } from '../components/ConsultantResults';
 import { SpecialtyCard } from '../components/SpecialtyCard';
+import { useConsultants } from '../hooks/useConsultants';
 import { useSpecialties } from '../hooks/useSpecialties';
+import { useSpecialtyFilter } from '../hooks/useSpecialtyFilter';
 import './ConsultantsPage.css';
 
 const SKELETON_COUNT = 6;
@@ -30,6 +33,8 @@ function HeroArt() {
 
 export default function ConsultantsPage() {
   const specialties = useSpecialties();
+  const filter = useSpecialtyFilter();
+  const consultants = useConsultants(filter.selected);
   const [query, setQuery] = useState('');
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -46,6 +51,17 @@ export default function ConsultantsPage() {
   const showSearch =
     specialties.status === 'success' && allSpecialties.length > 0;
 
+  // Fall back to the raw slug while the catalog is loading, failed, or does
+  // not know the slug, so the active filter is always visible and clearable.
+  const filterLabel = filter.selected
+    ? (allSpecialties.find((item) => item.slug === filter.selected)?.name ??
+      filter.selected)
+    : undefined;
+
+  const toggleSpecialty = (slug: string) =>
+    filter.select(slug === filter.selected ? undefined : slug);
+  const clearFilter = () => filter.select(undefined);
+
   return (
     <>
       <header className="site-header">
@@ -61,10 +77,10 @@ export default function ConsultantsPage() {
           <div className="container hero__inner">
             <div className="hero__text">
               <h1 id="page-title" className="hero__title">
-                Find the right specialty for your question
+                Find the right consultant for your question
               </h1>
               <p className="hero__lead">
-                Browse the areas our consultants cover.
+                Choose a specialty to see the consultants who cover it.
               </p>
 
               {showSearch && (
@@ -106,8 +122,11 @@ export default function ConsultantsPage() {
           </div>
         </section>
 
-        <section className="container results" aria-labelledby="results-title">
-          <h2 id="results-title" className="visually-hidden">
+        <section
+          className="container results"
+          aria-labelledby="specialties-title"
+        >
+          <h2 id="specialties-title" className="section-title">
             Specialties
           </h2>
 
@@ -162,7 +181,12 @@ export default function ConsultantsPage() {
               {visibleSpecialties.length > 0 ? (
                 <ul className="grid">
                   {visibleSpecialties.map((specialty) => (
-                    <SpecialtyCard key={specialty.id} specialty={specialty} />
+                    <SpecialtyCard
+                      key={specialty.id}
+                      specialty={specialty}
+                      selected={specialty.slug === filter.selected}
+                      onToggle={toggleSpecialty}
+                    />
                   ))}
                 </ul>
               ) : (
@@ -184,6 +208,38 @@ export default function ConsultantsPage() {
               )}
             </>
           )}
+        </section>
+
+        <section
+          className="container results results--consultants"
+          aria-labelledby="consultants-title"
+        >
+          <div className="results__header">
+            <h2 id="consultants-title" className="section-title">
+              Consultants
+            </h2>
+            {filterLabel && (
+              <p className="active-filter">
+                <span>
+                  Filtered by <strong>{filterLabel}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="active-filter__clear"
+                  onClick={clearFilter}
+                >
+                  Clear filter
+                </button>
+              </p>
+            )}
+          </div>
+
+          <ConsultantResults
+            state={consultants}
+            filterLabel={filterLabel}
+            onRetry={consultants.retry}
+            onClearFilter={clearFilter}
+          />
         </section>
       </main>
     </>

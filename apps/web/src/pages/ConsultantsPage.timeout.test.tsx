@@ -1,6 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ConsultantsPage from './ConsultantsPage';
+
+const emptyConsultantsResponse = {
+  ok: true,
+  json: async () => ({ status: 'ok', data: [] }),
+} as Response;
 
 describe('ConsultantsPage timeout and retry', () => {
   afterEach(() => {
@@ -42,9 +48,18 @@ describe('ConsultantsPage timeout and retry', () => {
       })
       .mockResolvedValueOnce(successfulResponse);
 
-    vi.stubGlobal('fetch', fetchMock);
+    // The page also loads consultants; answer those separately so the
+    // assertions below count specialty requests only.
+    vi.stubGlobal('fetch', ((input, init) =>
+      String(input).includes('/api/consultants')
+        ? Promise.resolve(emptyConsultantsResponse)
+        : fetchMock(input, init)) as typeof fetch);
 
-    render(<ConsultantsPage />);
+    render(
+      <MemoryRouter>
+        <ConsultantsPage />
+      </MemoryRouter>,
+    );
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
@@ -58,7 +73,9 @@ describe('ConsultantsPage timeout and retry', () => {
       name: 'Try again',
     });
 
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'We couldn’t load the specialties',
+    );
 
     await act(async () => {
       fireEvent.click(retryButton);

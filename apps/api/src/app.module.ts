@@ -6,6 +6,7 @@ import { AppService } from './app.service';
 import { HealthModule } from './health/health.module';
 import Joi from 'joi';
 import { SpecialtiesModule } from './specialties/specialties.module';
+import { ConsultantsModule } from './consultants/consultants.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -33,6 +34,7 @@ import { SpecialtiesModule } from './specialties/specialties.module';
     DatabaseModule,
     HealthModule,
     SpecialtiesModule,
+    ConsultantsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

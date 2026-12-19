@@ -14,21 +14,26 @@ export class CreateConsultantProfiles1796400000000 implements MigrationInterface
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
         CONSTRAINT uq_consultant_profiles_slug UNIQUE (slug),
+
         CONSTRAINT ck_consultant_profiles_slug_format
           CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+
         CONSTRAINT ck_consultant_profiles_publication_status
-  CHECK (publication_status IN ('draft', 'published')),
-CONSTRAINT ck_consultant_profiles_display_name_not_blank
-  CHECK (NULLIF(BTRIM(display_name), '') IS NOT NULL),
+          CHECK (publication_status IN ('draft', 'published')),
+
+        CONSTRAINT ck_consultant_profiles_display_name_not_blank
+          CHECK (display_name ~ '[^[:space:]]'),
         CONSTRAINT ck_published_profile_required_fields
           CHECK (
             publication_status = 'draft'
             OR (
-              NULLIF(BTRIM(headline), '') IS NOT NULL
-              AND NULLIF(BTRIM(short_bio), '') IS NOT NULL
+              headline IS NOT NULL
+              AND headline ~ '[^[:space:]]'
+              AND short_bio IS NOT NULL
+              AND short_bio ~ '[^[:space:]]'
             )
           )
-      );
+    );
     `);
 
     await queryRunner.query(`

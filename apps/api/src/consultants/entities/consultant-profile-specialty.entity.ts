@@ -1,8 +1,12 @@
-import { Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import { Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 
 import { ConsultantProfileEntity } from './consultant-profile.entity';
 import { SpecialtyEntity } from '../../specialties/entities/specialty.entity';
 
+@Index('idx_profile_specialties_specialty', [
+  'specialtyId',
+  'consultantProfileId',
+])
 @Entity({ name: 'consultant_profile_specialties' })
 export class ConsultantProfileSpecialtyEntity {
   @PrimaryColumn({ name: 'consultant_profile_id', type: 'uuid' })

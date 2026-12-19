@@ -92,7 +92,7 @@ describe('Consultant Profiles Seed Integration Tests', () => {
     expect(linkCount[0].count).toBe(2);
   });
 
-  it('should reject a draft profile with a blank display name', async () => {
+  it('should reject a draft profile with a whitespace-only display name', async () => {
     await expect(
       dataSource.query(
         `
@@ -103,10 +103,78 @@ describe('Consultant Profiles Seed Integration Tests', () => {
         )
         VALUES ($1, $2, $3);
       `,
-        ['blank-name', '   ', 'draft'],
+        ['blank-name', '\t\n', 'draft'],
       ),
     ).rejects.toMatchObject({
       code: '23514',
     });
+  });
+
+  it('should reject a published profile with a whitespace-only headline', async () => {
+    await expect(
+      dataSource.query(
+        `
+        INSERT INTO consultant_profiles (
+          slug,
+          display_name,
+          headline,
+          short_bio,
+          publication_status
+        )
+        VALUES ($1, $2, $3, $4, $5);
+      `,
+        ['blank-headline', 'Ahmed Mohamed', '\t\n', 'Valid bio', 'published'],
+      ),
+    ).rejects.toMatchObject({
+      code: '23514',
+    });
+  });
+
+  it('should reject a published profile with a whitespace-only short bio', async () => {
+    await expect(
+      dataSource.query(
+        `
+        INSERT INTO consultant_profiles (
+          slug,
+          display_name,
+          headline,
+          short_bio,
+          publication_status
+        )
+        VALUES ($1, $2, $3, $4, $5);
+      `,
+        ['blank-bio', 'Ahmed Mohamed', 'Valid headline', '\t\n', 'published'],
+      ),
+    ).rejects.toMatchObject({
+      code: '23514',
+    });
+  });
+
+  it('should reject inactive required specialties without reactivating them', async () => {
+    await seedSpecialties(dataSource);
+
+    await dataSource.query(
+      `
+        UPDATE specialties
+        SET is_active = false
+        WHERE slug = $1;
+      `,
+      ['web-development'],
+    );
+
+    await expect(seedConsultantProfiles(dataSource)).rejects.toThrow(
+      'Missing or inactive required seed specialties: web-development',
+    );
+
+    const [specialty] = await dataSource.query(
+      `
+        SELECT is_active
+        FROM specialties
+        WHERE slug = $1;
+      `,
+      ['web-development'],
+    );
+
+    expect(specialty.is_active).toBe(false);
   });
 });

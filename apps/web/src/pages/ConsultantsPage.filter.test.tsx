@@ -188,7 +188,15 @@ describe('ConsultantsPage specialty filter flow', () => {
       await within(consultantsSection()).findByText('2 consultants'),
     ).toBeInTheDocument();
   });
+  it('moves focus to the consultants heading when clearing the filter', async () => {
+    renderAt('/consultants?specialty=web-development');
 
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Clear filter' }),
+    );
+
+    expect(screen.getByRole('heading', { name: 'Consultants' })).toHaveFocus();
+  });
   it('ignores a slow response for a filter that is no longer selected', async () => {
     let resolveSlow!: (response: Response) => void;
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -7,23 +7,16 @@ export type RequestState<T> =
   | { status: 'success'; data: T }
   | { status: 'error'; message: string };
 
-/**
- * Shared request lifecycle: loading -> success | error, a timeout, retry, and
- * cancellation of superseded requests so a slow stale response can never
- * overwrite a newer one.
- *
- * `load` must be stable (module-level or memoised with useCallback); a new
- * `load` identity starts a new request, which is how callers react to
- * changed inputs such as a filter.
- */
 export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<RequestState<T>>({
     status: 'loading',
   });
 
   const [attempt, setAttempt] = useState(0);
+  const requestId = useRef(0);
 
   useEffect(() => {
+    const currentRequestId = ++requestId.current;
     const controller = new AbortController();
     let timedOut = false;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
@@ -45,15 +38,19 @@ export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
           timeoutPromise,
         ]);
 
-        // A superseded request can still settle (e.g. its body was already
-        // read); never let it overwrite the newer request's state.
-        if (controller.signal.aborted) {
+        if (
+          controller.signal.aborted ||
+          currentRequestId !== requestId.current
+        ) {
           return;
         }
 
         setState({ status: 'success', data });
       } catch (error) {
-        if (controller.signal.aborted && !timedOut) {
+        if (
+          (controller.signal.aborted && !timedOut) ||
+          currentRequestId !== requestId.current
+        ) {
           return;
         }
 

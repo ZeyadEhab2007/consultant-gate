@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ConsultantResults } from '../components/ConsultantResults';
 import { SpecialtyCard } from '../components/SpecialtyCard';
 import { useConsultants } from '../hooks/useConsultants';
@@ -36,6 +36,7 @@ export default function ConsultantsPage() {
   const filter = useSpecialtyFilter();
   const consultants = useConsultants(filter.selected);
   const [query, setQuery] = useState('');
+  const consultantsTitleRef = useRef<HTMLHeadingElement>(null);
 
   const normalizedQuery = query.trim().toLowerCase();
   const allSpecialties =
@@ -60,8 +61,10 @@ export default function ConsultantsPage() {
 
   const toggleSpecialty = (slug: string) =>
     filter.select(slug === filter.selected ? undefined : slug);
-  const clearFilter = () => filter.select(undefined);
-
+  const clearFilter = () => {
+    filter.select(undefined);
+    consultantsTitleRef.current?.focus();
+  };
   return (
     <>
       <header className="site-header">
@@ -215,7 +218,12 @@ export default function ConsultantsPage() {
           aria-labelledby="consultants-title"
         >
           <div className="results__header">
-            <h2 id="consultants-title" className="section-title">
+            <h2
+              id="consultants-title"
+              className="section-title"
+              tabIndex={-1}
+              ref={consultantsTitleRef}
+            >
               Consultants
             </h2>
             {filterLabel && (

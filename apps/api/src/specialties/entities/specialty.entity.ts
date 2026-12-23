@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -9,6 +10,7 @@ import {
 
 import { ConsultantProfileSpecialtyEntity } from '../../consultants/entities/consultant-profile-specialty.entity';
 
+@Check('ck_specialties_slug_format', `"slug" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`)
 @Entity({ name: 'specialties' })
 export class SpecialtyEntity {
   @PrimaryGeneratedColumn('uuid')

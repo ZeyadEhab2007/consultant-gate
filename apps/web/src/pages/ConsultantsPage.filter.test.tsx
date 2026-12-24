@@ -6,6 +6,8 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
+import { useConsultants } from '../hooks/useConsultants';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ConsultantsPage from './ConsultantsPage';
@@ -83,6 +85,39 @@ const consultantRequests = (fetchMock: ReturnType<typeof vi.fn>) =>
     .map(([input]) => new URL(String(input)))
     .filter((url) => url.pathname === '/api/consultants')
     .map((url) => url.search);
+
+type CommitSnapshot = {
+  status: 'loading' | 'success' | 'error';
+  names: string[];
+};
+
+function ConsultantsRequestProbe({
+  specialty,
+  onCommit,
+}: {
+  specialty: string | undefined;
+  onCommit: (snapshot: CommitSnapshot) => void;
+}) {
+  const state = useConsultants(specialty);
+
+  useLayoutEffect(() => {
+    onCommit({
+      status: state.status,
+      names:
+        state.status === 'success'
+          ? state.data.map((consultant) => consultant.displayName)
+          : [],
+    });
+  }, [state, onCommit]);
+
+  return (
+    <div>
+      {state.status === 'success'
+        ? state.data.map((consultant) => consultant.displayName).join(', ')
+        : state.status}
+    </div>
+  );
+}
 
 describe('ConsultantsPage specialty filter flow', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -197,6 +232,60 @@ describe('ConsultantsPage specialty filter flow', () => {
 
     expect(screen.getByRole('heading', { name: 'Consultants' })).toHaveFocus();
   });
+
+  it('does not commit results from the previous filter on the first render', async () => {
+    let resolveCybersecurity!: (response: Response) => void;
+
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+
+      if (url.searchParams.get('specialty') === 'cybersecurity') {
+        return new Promise<Response>((resolve) => {
+          resolveCybersecurity = resolve;
+        });
+      }
+
+      return jsonResponse({ status: 'ok', data: [ahmed] });
+    });
+
+    const commits: CommitSnapshot[] = [];
+    const onCommit = (snapshot: CommitSnapshot) => {
+      commits.push(snapshot);
+    };
+
+    const view = render(
+      <ConsultantsRequestProbe
+        specialty="web-development"
+        onCommit={onCommit}
+      />,
+    );
+
+    // Wait until filter A has successfully loaded.
+    expect(await screen.findByText('Ahmed Mohamed')).toBeInTheDocument();
+
+    const previousCommitCount = commits.length;
+
+    // Switch to filter B while its request remains pending.
+    view.rerender(
+      <ConsultantsRequestProbe specialty="cybersecurity" onCommit={onCommit} />,
+    );
+
+    const commitsAfterSwitch = commits.slice(previousCommitCount);
+
+    // The first commit for B must not contain A's results.
+    expect(commitsAfterSwitch[0]).toEqual({
+      status: 'loading',
+      names: [],
+    });
+
+    // Resolve B so the test finishes with a completed request.
+    await act(async () => {
+      resolveCybersecurity(jsonResponse({ status: 'ok', data: [sara] }));
+    });
+
+    expect(await screen.findByText('Sara Hassan')).toBeInTheDocument();
+  });
+
   it('ignores a slow response for a filter that is no longer selected', async () => {
     let resolveSlow!: (response: Response) => void;
 

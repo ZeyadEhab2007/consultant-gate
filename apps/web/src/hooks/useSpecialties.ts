@@ -7,5 +7,4 @@ async function loadSpecialties(signal: AbortSignal) {
 }
 
 export function useSpecialties() {
-  return useRequest(loadSpecialties);
-}
+return useRequest(loadSpecialties, 'specialties:all');}

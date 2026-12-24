@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export const REQUEST_TIMEOUT_MS = 10_000;
@@ -7,23 +8,35 @@ export type RequestState<T> =
   | { status: 'success'; data: T }
   | { status: 'error'; message: string };
 
-export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
-  const [state, setState] = useState<RequestState<T>>({
-    status: 'loading',
+type StoredRequestState<T> = {
+  requestKey: string;
+  attempt: number;
+  state: RequestState<T>;
+};
+
+export function useRequest<T>(
+  load: (signal: AbortSignal) => Promise<T>,
+  requestKey: string,
+) {
+  const [attempt, setAttempt] = useState(0);
+
+  const [stored, setStored] = useState<StoredRequestState<T>>({
+    requestKey,
+    attempt: 0,
+    state: { status: 'loading' },
   });
 
-  const [attempt, setAttempt] = useState(0);
   const requestId = useRef(0);
 
   useEffect(() => {
     const currentRequestId = ++requestId.current;
     const controller = new AbortController();
+
     let timedOut = false;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-    async function run() {
-      setState({ status: 'loading' });
 
+    async function run() {
       const timeoutPromise = new Promise<never>((_, reject) => {
         timeoutId = setTimeout(() => {
           timedOut = true;
@@ -45,7 +58,11 @@ export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
           return;
         }
 
-        setState({ status: 'success', data });
+        setStored({
+          requestKey,
+          attempt,
+          state: { status: 'success', data },
+        });
       } catch (error) {
         if (
           (controller.signal.aborted && !timedOut) ||
@@ -54,13 +71,17 @@ export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
           return;
         }
 
-        setState({
-          status: 'error',
-          message: timedOut
-            ? 'The request timed out. Please try again.'
-            : error instanceof Error
-              ? error.message
-              : 'Something went wrong',
+        setStored({
+          requestKey,
+          attempt,
+          state: {
+            status: 'error',
+            message: timedOut
+              ? 'The request timed out. Please try again.'
+              : error instanceof Error
+                ? error.message
+                : 'Something went wrong',
+          },
         });
       } finally {
         if (timeoutId !== undefined) {
@@ -78,11 +99,16 @@ export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
         clearTimeout(timeoutId);
       }
     };
-  }, [load, attempt]);
+  }, [load, requestKey, attempt]);
 
   const retry = useCallback(() => {
     setAttempt((current) => current + 1);
   }, []);
+
+  const state =
+    stored.requestKey === requestKey && stored.attempt === attempt
+      ? stored.state
+      : { status: 'loading' as const };
 
   return {
     ...state,

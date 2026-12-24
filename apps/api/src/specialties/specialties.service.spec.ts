@@ -6,6 +6,7 @@ describe('SpecialtiesService', () => {
 
   const queryBuilder = {
     select: jest.fn().mockReturnThis(),
+    addSelect: jest.fn().mockReturnThis(),
     from: jest.fn().mockReturnThis(),
     where: jest.fn().mockReturnThis(),
     orderBy: jest.fn().mockReturnThis(),
@@ -53,17 +54,27 @@ describe('SpecialtiesService', () => {
       );
     });
 
-    it('should select only the public specialty fields', async () => {
+    it('should select only the public specialty fields with explicit aliases', async () => {
       queryBuilder.getRawMany.mockResolvedValue([]);
 
       await service.findAll();
 
-      expect(queryBuilder.select).toHaveBeenCalledWith([
-        'specialty.id',
+      expect(queryBuilder.select).toHaveBeenCalledWith('specialty.id', 'id');
+      expect(queryBuilder.addSelect).toHaveBeenNthCalledWith(
+        1,
         'specialty.name',
+        'name',
+      );
+      expect(queryBuilder.addSelect).toHaveBeenNthCalledWith(
+        2,
         'specialty.slug',
+        'slug',
+      );
+      expect(queryBuilder.addSelect).toHaveBeenNthCalledWith(
+        3,
         'specialty.description',
-      ]);
+        'description',
+      );
     });
 
     it('should order specialties by name ascending', async () => {
